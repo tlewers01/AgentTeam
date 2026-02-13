@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+/* ============================================
+   WAR ROOM DESIGN SYSTEM
+   Aesthetic: Military Command Center / CRT Terminal
+   Typography: Outfit (display) + JetBrains Mono (code/data)
+   ============================================ */
+
+:root {
+  /* Core palette — deep midnight tones */
+  --wr-void: #050810;
+  --wr-deep: #0a0e1a;
+  --wr-base: #0d1220;
+  --wr-surface: #111827;
+  --wr-raised: #1a2236;
+
+  /* Phosphor accent colors */
+  --wr-phosphor: #00ff9d;
+  --wr-phosphor-dim: #00cc7d;
+  --wr-phosphor-muted: #00ff9d20;
+  --wr-amber: #ffb800;
+  --wr-amber-dim: #cc9400;
+  --wr-amber-muted: #ffb80020;
+  --wr-red-alert: #ff3b3b;
+  --wr-red-muted: #ff3b3b20;
+  --wr-cyan: #00d4ff;
+  --wr-cyan-dim: #00a8cc;
+  --wr-cyan-muted: #00d4ff15;
+
+  /* Text hierarchy */
+  --wr-text-bright: #e8ecf4;
+  --wr-text-primary: #b0b8c8;
+  --wr-text-secondary: #6b7a8d;
+  --wr-text-ghost: #3a4556;
+
+  /* Grid / border */
+  --wr-grid: #1a2440;
+  --wr-grid-bright: #243352;
+}
+
+/* Global reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--wr-void);
+  color: var(--wr-text-primary);
+  overflow: hidden;
+}
+
+/* Scrollbar styling — thin, military-grade */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--wr-grid-bright);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--wr-phosphor-dim);
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.8; }
+  94% { opacity: 1; }
+  96% { opacity: 0.9; }
+  97% { opacity: 1; }
+}
+
+@keyframes terminal-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes grid-scroll {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 40px; }
+}
+
+@keyframes boot-sequence {
+  0% { opacity: 0; transform: translateY(20px) scale(0.97); filter: blur(4px); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.005); filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+
+/* Panel with subtle CRT inner glow */
+.wr-panel {
+  background: var(--wr-base);
+  border: 1px solid var(--wr-grid);
+  position: relative;
+  overflow: hidden;
+}
+
+.wr-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--wr-cyan-muted), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scan-line overlay for the lead panel */
+.wr-scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 212, 255, 0.015) 2px,
+    rgba(0, 212, 255, 0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Section header — stencil lettering */
+.wr-section-label {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wr-text-ghost);
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--wr-grid);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+}
+
+.wr-section-label::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  background: var(--wr-phosphor);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--wr-phosphor);
+}
+
+/* Display heading font */
+.wr-display {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Mono / data font */
+.wr-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Phosphor glow text */
+.wr-glow-green {
+  color: var(--wr-phosphor);
+  text-shadow: 0 0 8px var(--wr-phosphor-muted), 0 0 20px rgba(0, 255, 157, 0.1);
+}
+
+.wr-glow-amber {
+  color: var(--wr-amber);
+  text-shadow: 0 0 8px var(--wr-amber-muted), 0 0 20px rgba(255, 184, 0, 0.1);
+}
+
+.wr-glow-cyan {
+  color: var(--wr-cyan);
+  text-shadow: 0 0 8px var(--wr-cyan-muted), 0 0 20px rgba(0, 212, 255, 0.1);
+}
+
+.wr-glow-red {
+  color: var(--wr-red-alert);
+  text-shadow: 0 0 8px var(--wr-red-muted), 0 0 20px rgba(255, 59, 59, 0.1);
+}
+
+/* Grid background texture */
+.wr-grid-bg {
+  background-image:
+    linear-gradient(var(--wr-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--wr-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}

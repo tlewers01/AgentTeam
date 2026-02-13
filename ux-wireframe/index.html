@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentTeam — Mission Control Wireframe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Core palette — dark mission control */
+            --bg-deep: #0a0b0f;
+            --bg-surface: #12131a;
+            --bg-raised: #1a1c25;
+            --bg-hover: #22242f;
+            --border-subtle: #2a2d3a;
+            --border-medium: #3a3e50;
+            --text-primary: #e8e9ed;
+            --text-secondary: #8b8fa3;
+            --text-muted: #565a6e;
+
+            /* Agent accent colors — each agent gets a unique hue */
+            --agent-architect: #6ee7b7;
+            --agent-researcher: #93c5fd;
+            --agent-coder: #fbbf24;
+            --agent-critic: #f87171;
+            --agent-writer: #c4b5fd;
+
+            /* Status colors */
+            --status-thinking: #fbbf24;
+            --status-idle: #565a6e;
+            --status-active: #6ee7b7;
+            --status-error: #f87171;
+            --status-waiting: #93c5fd;
+
+            /* Mode colors */
+            --mode-spectator: #6366f1;
+            --mode-intervention: #f59e0b;
+
+            /* Spacing */
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+            --space-2xl: 48px;
+
+            /* Radius */
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* ============================================
+           VIEW SWITCHER — Toggle Dashboard vs Agent Tab
+           ============================================ */
+        .view-switcher {
+            position: fixed;
+            bottom: var(--space-lg);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: var(--space-xs);
+            background: var(--bg-raised);
+            border: 1px solid var(--border-medium);
+            border-radius: 40px;
+            padding: var(--space-xs);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .view-btn {
+            padding: var(--space-sm) var(--space-lg);
+            border: none;
+            border-radius: 40px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .view-btn.active {
+            background: var(--mode-spectator);
+            color: white;
+        }
+
+        .view-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background: var(--bg-hover);
+        }
+
+        /* ============================================
+           DASHBOARD VIEW
+           ============================================ */
+        .dashboard-view {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            transition: opacity 0.3s ease;
+        }
+
+        .dashboard-view.hidden { display: none; }
+
+        /* Top bar */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md) var(--space-xl);
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .logo-mark {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--mode-spectator), var(--agent-architect));
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+        }
+
+        .logo-text {
+            font-family: 'Instrument Serif', serif;
+            font-size: 22px;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .top-bar-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .session-indicator {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--status-active);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(110, 231, 183, 0.4); }
+            50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(110, 231, 183, 0); }
+        }
+
+        .btn-spawn {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-lg);
+            border: 1px solid var(--mode-spectator);
+            border-radius: var(--radius-sm);
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--mode-spectator);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .btn-spawn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Dashboard grid layout */
+        .dashboard-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            grid-template-rows: auto 1fr;
+            gap: 0;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: var(--space-xl);
+            padding: var(--space-lg) var(--space-xl);
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .stat-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .stat-value.green { color: var(--agent-architect); }
+        .stat-value.yellow { color: var(--status-thinking); }
+        .stat-value.blue { color: var(--agent-researcher); }
+
+        /* Agent cards grid */
+        .agents-grid {
+            padding: var(--space-xl);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+            overflow-y: auto;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .agent-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: var(--space-md);
+        }
+
+        .agent-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent);
+            opacity: 0.6;
+        }
+
+        .agent-card:hover {
+            border-color: var(--accent);
+            background: var(--bg-raised);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .agent-card-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+
+        .agent-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--bg-deep);
+            background: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .agent-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .agent-name {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 2px;
+        }
+
+        .agent-role {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .agent-status-badge {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 20px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .agent-status-badge .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .agent-status-badge.thinking .dot { background: var(--status-thinking); }
+        .agent-status-badge.thinking { color: var(--status-thinking); }
+
+        .agent-status-badge.active .dot { background: var(--status-active); animation: pulse 2s infinite; }
+        .agent-status-badge.active { color: var(--status-active); }
+
+        .agent-status-badge.idle .dot { background: var(--status-idle); }
+        .agent-status-badge.idle { color: var(--status-idle); }
+
+        .agent-status-badge.waiting .dot { background: var(--status-waiting); }
+        .agent-status-badge.waiting { color: var(--status-waiting); }
+
+        .agent-card-preview {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-deep);
+            border-radius: var(--radius-sm);
+            max-height: 60px;
+            overflow: hidden;
+            margin-bottom: var(--space-md);
+        }
+
+        .agent-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .agent-tokens {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .agent-mode-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .mode-indicator {
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .mode-indicator.spectator {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--mode-spectator);
+        }
+
+        .mode-indicator.intervention {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--mode-intervention);
+        }
+
+        /* Activity feed sidebar */
+        .activity-sidebar {
+            border-left: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .sidebar-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+        }
+
+        .activity-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-md);
+        }
+
+        .activity-item {
+            display: flex;
+            gap: var(--space-md);
+            padding: var(--space-md);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--space-sm);
+            transition: background 0.15s ease;
+        }
+
+        .activity-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .activity-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 5px;
+            flex-shrink: 0;
+        }
+
+        .activity-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .activity-text {
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+
+        .activity-text strong {
+            color: var(--text-primary);
+        }
+
+        .activity-text .arrow {
+            color: var(--text-muted);
+            margin: 0 4px;
+        }
+
+        .activity-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .activity-msg-preview {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            background: var(--bg-deep);
+            border-radius: var(--radius-sm);
+            margin-top: 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ============================================
+           AGENT TAB VIEW
+           ============================================ */
+        .agent-tab-view {
+            display: none;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .agent-tab-view.visible {
+            display: flex;
+        }
+
+        /* Tab strip */
+        .tab-strip {
+            display: flex;
+            align-items: stretch;
+            background: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .tab-strip::-webkit-scrollbar { display: none; }
+
+        .tab-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-md) var(--space-lg);
+            border-right: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+            position: relative;
+            min-width: 160px;
+        }
+
+        .tab-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .tab-item.active {
+            background: var(--bg-deep);
+        }
+
+        .tab-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .tab-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 10px;
+            color: var(--bg-deep);
+            flex-shrink: 0;
+        }
+
+        .tab-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .tab-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-left: auto;
+        }
+
+        .tab-back {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-md) var(--space-lg);
+            border-right: 1px solid var(--border-subtle);
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 18px;
+            transition: all 0.15s ease;
+        }
+
+        .tab-back:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        /* Agent tab body */
+        .agent-tab-body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            overflow: hidden;
+        }
+
+        /* Main conversation area */
+        .conversation-area {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Agent header within tab */
+        .agent-tab-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md) var(--space-xl);
+            border-bottom: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+        }
+
+        .agent-tab-identity {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .agent-tab-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--bg-deep);
+        }
+
+        .agent-tab-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .agent-tab-role {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .mode-switch {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            background: var(--bg-raised);
+            border: 1px solid var(--border-subtle);
+            border-radius: 40px;
+            padding: 3px;
+        }
+
+        .mode-switch-btn {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 40px;
+            background: transparent;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .mode-switch-btn.active-spectator {
+            background: var(--mode-spectator);
+            color: white;
+        }
+
+        .mode-switch-btn.active-intervention {
+            background: var(--mode-intervention);
+            color: var(--bg-deep);
+        }
+
+        /* Chat stream */
+        .chat-stream {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-xl);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-lg);
+        }
+
+        .chat-msg {
+            display: flex;
+            gap: var(--space-md);
+            max-width: 85%;
+            animation: msgFadeIn 0.3s ease;
+        }
+
+        @keyframes msgFadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-msg.agent { align-self: flex-start; }
+        .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+        .chat-msg.system { align-self: center; max-width: 90%; }
+
+        .chat-msg-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+
+        .chat-msg-avatar.agent-av {
+            color: var(--bg-deep);
+        }
+
+        .chat-msg-avatar.user-av {
+            background: var(--bg-raised);
+            border: 1px solid var(--border-medium);
+            color: var(--text-secondary);
+        }
+
+        .chat-msg-body {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+        }
+
+        .chat-msg.user .chat-msg-body {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .chat-msg.system .chat-msg-body {
+            background: rgba(251, 191, 36, 0.06);
+            border-color: rgba(251, 191, 36, 0.15);
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--status-thinking);
+        }
+
+        .chat-msg-text {
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-primary);
+        }
+
+        .chat-msg-text code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            background: var(--bg-deep);
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: var(--agent-architect);
+        }
+
+        .chat-msg-meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: var(--space-sm);
+        }
+
+        /* Streaming cursor effect */
+        .streaming-cursor::after {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: var(--text-primary);
+            margin-left: 2px;
+            vertical-align: text-bottom;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Token streaming indicator */
+        .stream-indicator {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .stream-dots span {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            animation: streamDot 1.4s ease-in-out infinite;
+        }
+
+        .stream-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .stream-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes streamDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Input area (Intervention mode) */
+        .input-area {
+            padding: var(--space-md) var(--space-xl);
+            border-top: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+        }
+
+        .input-area.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .input-container {
+            display: flex;
+            gap: var(--space-sm);
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: var(--space-md);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.15s ease;
+            min-height: 44px;
+            max-height: 120px;
+        }
+
+        .input-field:focus {
+            border-color: var(--mode-intervention);
+        }
+
+        .input-field::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: var(--radius-md);
+            background: var(--mode-intervention);
+            color: var(--bg-deep);
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        .spectator-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+            padding: var(--space-md);
+            background: rgba(99, 102, 241, 0.06);
+            border-top: 1px solid rgba(99, 102, 241, 0.15);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--mode-spectator);
+            letter-spacing: 0.5px;
+        }
+
+        .spectator-banner .eye-icon { font-size: 14px; }
+
+        /* Right sidebar — agent detail panel */
+        .agent-detail-panel {
+            border-left: 1px solid var(--border-subtle);
+            background: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .detail-section {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .detail-section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin-bottom: var(--space-md);
+        }
+
+        .detail-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-md);
+        }
+
+        .detail-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .detail-stat-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .detail-stat-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Tool calls display */
+        .tool-calls-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+        }
+
+        .tool-call-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-deep);
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+        }
+
+        .tool-call-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            flex-shrink: 0;
+        }
+
+        .tool-call-icon.success { background: rgba(110, 231, 183, 0.15); color: var(--agent-architect); }
+        .tool-call-icon.running { background: rgba(251, 191, 36, 0.15); color: var(--status-thinking); }
+
+        .tool-call-name { color: var(--text-secondary); }
+
+        /* Inter-agent comms */
+        .comms-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .comm-item {
+            padding: var(--space-sm) var(--space-md);
+            background: var(--bg-deep);
+            border-radius: var(--radius-sm);
+            border-left: 2px solid var(--accent);
+        }
+
+        .comm-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .comm-from { color: var(--text-secondary); font-weight: 600; }
+        .comm-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* ============================================
+           SPAWN MODAL
+           ============================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.visible {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-medium);
+            border-radius: var(--radius-lg);
+            width: 560px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+            animation: modalIn 0.25s ease;
+        }
+
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-header {
+            padding: var(--space-xl);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .modal-title {
+            font-family: 'Instrument Serif', serif;
+            font-size: 24px;
+            margin-bottom: var(--space-xs);
+        }
+
+        .modal-subtitle {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .modal-body {
+            padding: var(--space-xl);
+        }
+
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-label {
+            display: block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: var(--space-sm);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--space-md);
+            background: var(--bg-deep);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+
+        .form-input:focus { border-color: var(--mode-spectator); }
+
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .preset-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-sm);
+        }
+
+        .preset-chip {
+            padding: 6px 14px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .preset-chip:hover, .preset-chip.selected {
+            border-color: var(--mode-spectator);
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--mode-spectator);
+        }
+
+        .modal-footer {
+            padding: var(--space-lg) var(--space-xl);
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--space-md);
+        }
+
+        .btn-cancel {
+            padding: var(--space-sm) var(--space-lg);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-launch {
+            padding: var(--space-sm) var(--space-xl);
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--mode-spectator);
+            color: white;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+        }
+
+        .btn-launch:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1200px) {
+            .dashboard-content {
+                grid-template-columns: 1fr;
+            }
+            .activity-sidebar { display: none; }
+            .agent-tab-body {
+                grid-template-columns: 1fr;
+            }
+            .agent-detail-panel { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            .agent-cards {
+                grid-template-columns: 1fr;
+            }
+            .stats-bar {
+                flex-wrap: wrap;
+                gap: var(--space-md);
+            }
+            .tab-strip {
+                overflow-x: auto;
+            }
+        }
+
+        /* Noise overlay for texture */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.02'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-medium); }
+    </style>
+</head>
+<body>
+
+    <!-- ====== VIEW SWITCHER ====== -->
+    <div class="view-switcher">
+        <button class="view-btn active" onclick="showView('dashboard')">Dashboard</button>
+        <button class="view-btn" onclick="showView('agent-tab')">Agent Tab</button>
+    </div>
+
+    <!-- ====== DASHBOARD VIEW ====== -->
+    <div class="dashboard-view" id="dashboard-view">
+
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="logo">
+                <div class="logo-mark">AT</div>
+                <div class="logo-text">AgentTeam <span>Mission Control</span></div>
+            </div>
+            <div class="top-bar-actions">
+                <div class="session-indicator">
+                    <div class="pulse-dot"></div>
+                    SESSION ACTIVE — 14m 32s
+                </div>
+                <button class="btn-spawn" onclick="toggleModal(true)">
+                    <span>+</span> Spawn Team
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div class="dashboard-content">
+
+            <!-- Stats Bar -->
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <span class="stat-label">Agents Active</span>
+                    <span class="stat-value green">5</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Tasks Running</span>
+                    <span class="stat-value yellow">3</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Messages</span>
+                    <span class="stat-value blue">47</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Tokens Used</span>
+                    <span class="stat-value" style="color: var(--text-primary);">12.4k</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Your Mode</span>
+                    <span class="stat-value" style="color: var(--mode-spectator); font-size: 14px;">SPECTATING</span>
+                </div>
+            </div>
+
+            <!-- Agent Cards -->
+            <div class="agents-grid">
+                <div class="section-header">
+                    <span class="section-title">Team Agents</span>
+                </div>
+                <div class="agent-cards">
+
+                    <!-- Architect -->
+                    <div class="agent-card" style="--accent: var(--agent-architect)" onclick="showView('agent-tab')">
+                        <div class="agent-card-header">
+                            <div class="agent-avatar" style="background: var(--agent-architect)">A</div>
+                            <div class="agent-info">
+                                <div class="agent-name">The Architect</div>
+                                <div class="agent-role">System Design</div>
+                            </div>
+                            <div class="agent-status-badge active">
+                                <span class="dot"></span>
+                                Active
+                            </div>
+                        </div>
+                        <div class="agent-card-preview">
+                            Designing the WebSocket multiplexing layer for real-time agent communication...
+                        </div>
+                        <div class="agent-card-footer">
+                            <span class="agent-tokens">2.1k tokens</span>
+                            <div class="agent-mode-toggle">
+                                <span class="mode-indicator spectator">Spectating</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Researcher -->
+                    <div class="agent-card" style="--accent: var(--agent-researcher)">
+                        <div class="agent-card-header">
+                            <div class="agent-avatar" style="background: var(--agent-researcher)">R</div>
+                            <div class="agent-info">
+                                <div class="agent-name">The Researcher</div>
+                                <div class="agent-role">Documentation & Analysis</div>
+                            </div>
+                            <div class="agent-status-badge thinking">
+                                <span class="dot"></span>
+                                Thinking
+                            </div>
+                        </div>
+                        <div class="agent-card-preview">
+                            Analyzing Claude Agent SDK documentation for task delegation patterns...
+                        </div>
+                        <div class="agent-card-footer">
+                            <span class="agent-tokens">3.8k tokens</span>
+                            <div class="agent-mode-toggle">
+                                <span class="mode-indicator spectator">Spectating</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Coder -->
+                    <div class="agent-card" style="--accent: var(--agent-coder)">
+                        <div class="agent-card-header">
+                            <div class="agent-avatar" style="background: var(--agent-coder)">C</div>
+                            <div class="agent-info">
+                                <div class="agent-name">The Coder</div>
+                                <div class="agent-role">Implementation</div>
+                            </div>
+                            <div class="agent-status-badge active">
+                                <span class="dot"></span>
+                                Active
+                            </div>
+                        </div>
+                        <div class="agent-card-preview">
+                            implementing async def stream_tokens(): async for chunk in agent.run()...
+                        </div>
+                        <div class="agent-card-footer">
+                            <span class="agent-tokens">4.2k tokens</span>
+                            <div class="agent-mode-toggle">
+                                <span class="mode-indicator intervention">Intervening</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Critic -->
+                    <div class="agent-card" style="--accent: var(--agent-critic)">
+                        <div class="agent-card-header">
+                            <div class="agent-avatar" style="background: var(--agent-critic)">X</div>
+                            <div class="agent-info">
+                                <div class="agent-name">The Critic</div>
+                                <div class="agent-role">Quality & Review</div>
+                            </div>
+                            <div class="agent-status-badge waiting">
+                                <span class="dot"></span>
+                                Waiting
+                            </div>
+                        </div>
+                        <div class="agent-card-preview">
+                            Waiting for Architect and Coder outputs before beginning code review...
+                        </div>
+                        <div class="agent-card-footer">
+                            <span class="agent-tokens">0.5k tokens</span>
+                            <div class="agent-mode-toggle">
+                                <span class="mode-indicator spectator">Spectating</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Writer -->
+                    <div class="agent-card" style="--accent: var(--agent-writer)">
+                        <div class="agent-card-header">
+                            <div class="agent-avatar" style="background: var(--agent-writer)">W</div>
+                            <div class="agent-info">
+                                <div class="agent-name">The Writer</div>
+                                <div class="agent-role">Documentation</div>
+                            </div>
+                            <div class="agent-status-badge idle">
+                                <span class="dot"></span>
+                                Idle
+                            </div>
+                        </div>
+                        <div class="agent-card-preview">
+                            Standing by for documentation tasks...
+                        </div>
+                        <div class="agent-card-footer">
+                            <span class="agent-tokens">0.1k tokens</span>
+                            <div class="agent-mode-toggle">
+                                <span class="mode-indicator spectator">Spectating</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Activity Sidebar -->
+            <div class="activity-sidebar">
+                <div class="sidebar-header">
+                    <span class="sidebar-title">Live Activity</span>
+                </div>
+                <div class="activity-feed">
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--agent-coder)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--agent-coder)">Coder</strong> <span class="arrow">-></span> <strong style="color: var(--agent-architect)">Architect</strong></div>
+                            <div class="activity-msg-preview">"Should WebSocket handlers use async generators or..."</div>
+                            <div class="activity-time">2m ago</div>
+                        </div>
+                    </div>
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--agent-architect)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--agent-architect)">Architect</strong> called <code style="font-family: 'JetBrains Mono'; font-size: 11px; color: var(--agent-architect)">ReadFile</code></div>
+                            <div class="activity-time">3m ago</div>
+                        </div>
+                    </div>
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--mode-intervention)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--mode-intervention)">You</strong> intervened on <strong style="color: var(--agent-coder)">Coder</strong></div>
+                            <div class="activity-msg-preview">"Use SSE instead of raw WebSockets for the..."</div>
+                            <div class="activity-time">5m ago</div>
+                        </div>
+                    </div>
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--agent-researcher)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--agent-researcher)">Researcher</strong> completed task</div>
+                            <div class="activity-msg-preview">"SDK analysis complete. Findings shared with team."</div>
+                            <div class="activity-time">8m ago</div>
+                        </div>
+                    </div>
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--agent-critic)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--agent-critic)">Critic</strong> status changed to <span style="color: var(--status-waiting)">waiting</span></div>
+                            <div class="activity-time">9m ago</div>
+                        </div>
+                    </div>
+
+                    <div class="activity-item">
+                        <div class="activity-dot" style="background: var(--agent-writer)"></div>
+                        <div class="activity-content">
+                            <div class="activity-text"><strong style="color: var(--agent-writer)">Writer</strong> joined the session</div>
+                            <div class="activity-time">14m ago</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ====== AGENT TAB VIEW ====== -->
+    <div class="agent-tab-view" id="agent-tab-view">
+
+        <!-- Tab Strip -->
+        <div class="tab-strip">
+            <div class="tab-back" onclick="showView('dashboard')">&#8592;</div>
+            <div class="tab-item active" style="--accent: var(--agent-architect)">
+                <div class="tab-avatar" style="background: var(--agent-architect)">A</div>
+                <span class="tab-name">Architect</span>
+                <div class="tab-status-dot" style="background: var(--status-active); animation: pulse 2s infinite;"></div>
+            </div>
+            <div class="tab-item" style="--accent: var(--agent-researcher)">
+                <div class="tab-avatar" style="background: var(--agent-researcher)">R</div>
+                <span class="tab-name">Researcher</span>
+                <div class="tab-status-dot" style="background: var(--status-thinking)"></div>
+            </div>
+            <div class="tab-item" style="--accent: var(--agent-coder)">
+                <div class="tab-avatar" style="background: var(--agent-coder)">C</div>
+                <span class="tab-name">Coder</span>
+                <div class="tab-status-dot" style="background: var(--status-active); animation: pulse 2s infinite;"></div>
+            </div>
+            <div class="tab-item" style="--accent: var(--agent-critic)">
+                <div class="tab-avatar" style="background: var(--agent-critic)">X</div>
+                <span class="tab-name">Critic</span>
+                <div class="tab-status-dot" style="background: var(--status-waiting)"></div>
+            </div>
+            <div class="tab-item" style="--accent: var(--agent-writer)">
+                <div class="tab-avatar" style="background: var(--agent-writer)">W</div>
+                <span class="tab-name">Writer</span>
+                <div class="tab-status-dot" style="background: var(--status-idle)"></div>
+            </div>
+        </div>
+
+        <!-- Agent Tab Body -->
+        <div class="agent-tab-body">
+
+            <!-- Conversation Area -->
+            <div class="conversation-area">
+                <div class="agent-tab-header">
+                    <div class="agent-tab-identity">
+                        <div class="agent-tab-avatar" style="background: var(--agent-architect)">A</div>
+                        <div>
+                            <div class="agent-tab-name">The Architect</div>
+                            <div class="agent-tab-role">System Design Specialist</div>
+                        </div>
+                        <div class="agent-status-badge active" style="margin-left: 12px;">
+                            <span class="dot"></span>
+                            Active
+                        </div>
+                    </div>
+                    <div class="mode-switch" id="mode-switch">
+                        <button class="mode-switch-btn active-spectator" onclick="setMode('spectator')">
+                            Spectator
+                        </button>
+                        <button class="mode-switch-btn" onclick="setMode('intervention')">
+                            Intervene
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chat Stream -->
+                <div class="chat-stream">
+
+                    <div class="chat-msg system">
+                        <div class="chat-msg-body">
+                            Session started — Architect assigned to Task #1: Backend Architecture
+                        </div>
+                    </div>
+
+                    <div class="chat-msg agent">
+                        <div class="chat-msg-avatar agent-av" style="background: var(--agent-architect)">A</div>
+                        <div class="chat-msg-body">
+                            <div class="chat-msg-text">
+                                I'll design the backend architecture for our AI agent chat application. Let me start by evaluating the key requirements: real-time streaming, multi-agent orchestration, and WebSocket communication.
+                            </div>
+                            <div class="chat-msg-meta">14:23:01 — 42 tokens</div>
+                        </div>
+                    </div>
+
+                    <div class="chat-msg agent">
+                        <div class="chat-msg-avatar agent-av" style="background: var(--agent-architect)">A</div>
+                        <div class="chat-msg-body">
+                            <div class="chat-msg-text">
+                                For the framework, I'm choosing <code>FastAPI</code> with Python. The rationale:
+                                <br><br>
+                                1. Native <code>async/await</code> support for concurrent agent streams<br>
+                                2. Built-in WebSocket support via Starlette<br>
+                                3. Excellent typing with Pydantic models<br>
+                                4. First-class SSE support for token streaming
+                            </div>
+                            <div class="chat-msg-meta">14:23:08 — 87 tokens</div>
+                        </div>
+                    </div>
+
+                    <div class="chat-msg user">
+                        <div class="chat-msg-avatar user-av">U</div>
+                        <div class="chat-msg-body">
+                            <div class="chat-msg-text">
+                                Consider using SSE instead of raw WebSockets for the token streaming — it's simpler and works better with load balancers.
+                            </div>
+                            <div class="chat-msg-meta" style="text-align: right;">14:25:12 — Intervention</div>
+                        </div>
+                    </div>
+
+                    <div class="chat-msg agent">
+                        <div class="chat-msg-avatar agent-av" style="background: var(--agent-architect)">A</div>
+                        <div class="chat-msg-body">
+                            <div class="chat-msg-text streaming-cursor">
+                                Good point. I'll use a hybrid approach: SSE for server-to-client token streaming (unidirectional, proxy-friendly) and WebSocket only for the bidirectional control channel (user interventions, agent commands). This gives us the best of both
+                            </div>
+                            <div class="stream-indicator">
+                                <span class="stream-dots"><span></span><span></span><span></span></span>
+                                Streaming — 1,247 tokens/min
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Input Area — Spectator mode (disabled) -->
+                <div class="spectator-banner" id="spectator-banner">
+                    <span class="eye-icon">&#9678;</span>
+                    SPECTATOR MODE — Watching agent work in real-time. Switch to Intervene to send messages.
+                </div>
+
+                <!-- Input Area — Intervention mode -->
+                <div class="input-area" id="input-area" style="display: none;">
+                    <div class="input-container">
+                        <textarea class="input-field" placeholder="Guide the agent... (Shift+Enter for newline)" rows="1"></textarea>
+                        <button class="send-btn">&#9654;</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Detail Panel -->
+            <div class="agent-detail-panel">
+                <div class="detail-section">
+                    <div class="detail-section-title">Agent Stats</div>
+                    <div class="detail-stats">
+                        <div class="detail-stat">
+                            <span class="detail-stat-label">Tokens In</span>
+                            <span class="detail-stat-value" style="color: var(--agent-researcher)">1,847</span>
+                        </div>
+                        <div class="detail-stat">
+                            <span class="detail-stat-label">Tokens Out</span>
+                            <span class="detail-stat-value" style="color: var(--agent-architect)">2,134</span>
+                        </div>
+                        <div class="detail-stat">
+                            <span class="detail-stat-label">Duration</span>
+                            <span class="detail-stat-value">8m 12s</span>
+                        </div>
+                        <div class="detail-stat">
+                            <span class="detail-stat-label">Cost</span>
+                            <span class="detail-stat-value" style="color: var(--status-thinking)">$0.04</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-section-title">Tool Calls</div>
+                    <div class="tool-calls-list">
+                        <div class="tool-call-item">
+                            <div class="tool-call-icon success">&#10003;</div>
+                            <span class="tool-call-name">ReadFile — requirements.md</span>
+                        </div>
+                        <div class="tool-call-item">
+                            <div class="tool-call-icon success">&#10003;</div>
+                            <span class="tool-call-name">WebSearch — "FastAPI SSE"</span>
+                        </div>
+                        <div class="tool-call-item">
+                            <div class="tool-call-icon running">&#8987;</div>
+                            <span class="tool-call-name">WriteFile — architecture.md</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section" style="flex: 1; display: flex; flex-direction: column;">
+                    <div class="detail-section-title">Inter-Agent Messages</div>
+                    <div class="comms-list">
+                        <div class="comm-item" style="border-left-color: var(--agent-coder)">
+                            <div class="comm-header">
+                                <span class="comm-from" style="color: var(--agent-coder)">Coder</span>
+                                <span>&#8594;</span>
+                                <span class="comm-from" style="color: var(--agent-architect)">Architect</span>
+                                <span style="margin-left: auto;">2m ago</span>
+                            </div>
+                            <div class="comm-text">Should WebSocket handlers use async generators or callback pattern?</div>
+                        </div>
+                        <div class="comm-item" style="border-left-color: var(--agent-architect)">
+                            <div class="comm-header">
+                                <span class="comm-from" style="color: var(--agent-architect)">Architect</span>
+                                <span>&#8594;</span>
+                                <span class="comm-from" style="color: var(--agent-coder)">Coder</span>
+                                <span style="margin-left: auto;">1m ago</span>
+                            </div>
+                            <div class="comm-text">Use async generators — they compose better with SSE streaming and backpressure.</div>
+                        </div>
+                        <div class="comm-item" style="border-left-color: var(--agent-researcher)">
+                            <div class="comm-header">
+                                <span class="comm-from" style="color: var(--agent-researcher)">Researcher</span>
+                                <span>&#8594;</span>
+                                <span class="comm-from" style="color: var(--agent-architect)">Architect</span>
+                                <span style="margin-left: auto;">5m ago</span>
+                            </div>
+                            <div class="comm-text">SDK supports SendMessage for inter-agent comms. Max context ~200k tokens per agent.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ====== SPAWN MODAL ====== -->
+    <div class="modal-overlay" id="spawn-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Spawn Agent Team</div>
+                <div class="modal-subtitle">Configure and launch your AI team</div>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Task Description</label>
+                    <textarea class="form-input form-textarea" placeholder="Describe what you want the team to accomplish..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Team Preset</label>
+                    <div class="preset-chips">
+                        <button class="preset-chip selected">Full Stack Dev</button>
+                        <button class="preset-chip">Research Team</button>
+                        <button class="preset-chip">Code Review</button>
+                        <button class="preset-chip">Custom</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Starting Mode</label>
+                    <div class="preset-chips">
+                        <button class="preset-chip selected">Spectator</button>
+                        <button class="preset-chip">Intervention</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="toggleModal(false)">Cancel</button>
+                <button class="btn-launch" onclick="toggleModal(false)">Launch Team</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // View switching
+        function showView(view) {
+            const dashboard = document.getElementById('dashboard-view');
+            const agentTab = document.getElementById('agent-tab-view');
+            const btns = document.querySelectorAll('.view-btn');
+
+            if (view === 'dashboard') {
+                dashboard.classList.remove('hidden');
+                agentTab.classList.remove('visible');
+                btns[0].classList.add('active');
+                btns[1].classList.remove('active');
+            } else {
+                dashboard.classList.add('hidden');
+                agentTab.classList.add('visible');
+                btns[0].classList.remove('active');
+                btns[1].classList.add('active');
+            }
+        }
+
+        // Mode switching
+        function setMode(mode) {
+            const spectatorBtn = document.querySelector('.mode-switch-btn:first-child');
+            const interventionBtn = document.querySelector('.mode-switch-btn:last-child');
+            const spectatorBanner = document.getElementById('spectator-banner');
+            const inputArea = document.getElementById('input-area');
+
+            if (mode === 'spectator') {
+                spectatorBtn.className = 'mode-switch-btn active-spectator';
+                interventionBtn.className = 'mode-switch-btn';
+                spectatorBanner.style.display = 'flex';
+                inputArea.style.display = 'none';
+            } else {
+                spectatorBtn.className = 'mode-switch-btn';
+                interventionBtn.className = 'mode-switch-btn active-intervention';
+                spectatorBanner.style.display = 'none';
+                inputArea.style.display = 'block';
+            }
+        }
+
+        // Modal
+        function toggleModal(show) {
+            document.getElementById('spawn-modal').classList.toggle('visible', show);
+        }
+
+        // Preset chip selection
+        document.querySelectorAll('.preset-chips').forEach(group => {
+            group.querySelectorAll('.preset-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    group.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('selected'));
+                    chip.classList.add('selected');
+                });
+            });
+        });
+
+        // Tab switching
+        document.querySelectorAll('.tab-item').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+    </script>
+
+</body>
+</html>
