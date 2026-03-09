@@ -1,7 +1,105 @@
 # AgentTeam — Dev Notes
 
 > Living document for preserving context, decisions, and planned work across sessions.
-> Last updated: 2026-02-12
+> Last updated: 2026-03-08
+
+---
+
+## Session 2: Python → TypeScript Backend Migration (2026-03-08)
+
+### What Was Done
+
+Migrated the entire backend from Python/FastAPI to TypeScript/Node.js/Fastify, using the `@anthropic-ai/claude-agent-sdk` npm package.
+
+**Backend (complete rewrite):**
+- Deleted all 14 Python files (`app/`, `requirements.txt`, `run.py`, `tests/`)
+- Created 12 TypeScript files in `backend/src/`
+- `package.json` — Fastify 5, `@anthropic-ai/claude-agent-sdk@^0.2.71`, `@fastify/websocket`, `@fastify/cors`
+- `tsconfig.json` — ES2022, Node16 module resolution, strict mode
+- `src/index.ts` — Fastify entry point with CORS, WebSocket plugin, routes
+- `src/config.ts` — Typed settings from `.env` (replaces Pydantic BaseSettings)
+- `src/types.ts` — All shared types (WS messages, team models, REST contracts)
+- `src/services/claude-client.ts` — `LeadAgentClient` wrapping V1 `query()` API
+- `src/services/orchestrator.ts` — Stream loop + team event dispatch
+- `src/services/session-manager.ts` — In-memory team state + poller management
+- `src/services/filesystem-poller.ts` — Polls `~/.claude/teams/` and `~/.claude/tasks/`
+- `src/services/ws-hub.ts` — WebSocket connection management
+- `src/routes/teams.ts` — REST endpoints (create, get, warroom, intervene, delete)
+- `src/routes/websocket.ts` — WS endpoint `/ws/:teamId`
+
+**Updated project docs:**
+- `CLAUDE.md` — Fully rewritten for TypeScript backend
+- `dev-notes.md` — This session
+
+**Frontend:** Zero changes — same WS/REST contracts preserved exactly.
+
+---
+
+### Key Decision: V1 query() over V2 createSession()
+
+Investigated both SDK API versions:
+
+| Feature | V1 `query()` | V2 `createSession()` |
+|---|---|---|
+| `systemPrompt` | Yes | No |
+| `includePartialMessages` | Yes | No |
+| `maxBudgetUsd` / `maxTurns` | Yes | No |
+| `cwd` | Yes | No |
+| `allowDangerouslySkipPermissions` | Yes | No |
+| `abortController` | Yes | No |
+| Multi-turn | `streamInput()` | `send()` / `stream()` |
+| Stability | Stable | Alpha (`unstable_v2_*`) |
+
+V2 `SDKSessionOptions` only supports: `model`, `env`, `permissionMode`, `allowedTools`, `disallowedTools`, `hooks`, `canUseTool`. Too limited for our needs.
+
+V1 `query()` returns a `Query` (extends `AsyncGenerator<SDKMessage>`), with `streamInput()` for injecting interventions and `interrupt()` for stopping current processing.
+
+---
+
+### Key Technical Discoveries
+
+#### @anthropic-ai/claude-agent-sdk (TypeScript)
+- npm package: `@anthropic-ai/claude-agent-sdk@0.2.71` (not `2.x`)
+- V1 `query()` is the stable, full-featured API
+- V2 `unstable_v2_createSession()` is alpha — missing most options
+- `Query` extends `AsyncGenerator<SDKMessage>` — single long-lived generator per session
+- `query.streamInput()` injects follow-up messages into the running generator
+- `query.interrupt()` stops current processing turn
+- `SDKMessage` types: `assistant`, `stream_event`, `result`, `system`, `user`
+- `SDKAssistantMessage.message.content` contains `TextBlock` and `ToolUseBlock` (same as Python)
+- `parent_tool_use_id` on `assistant` and `stream_event` messages distinguishes lead from teammate
+- `stream_event` → `event.type === "content_block_delta"` → `delta.type === "text_delta"` for token streaming
+- `result` message has `subtype: "success"` with `total_cost_usd`, `num_turns`, `duration_ms`
+
+#### Fastify
+- `@fastify/websocket` uses raw `ws` WebSocket objects (not Fastify's request/reply)
+- Route with `{ websocket: true }` option — handler receives `(socket, request)`
+- `@fastify/cors` registered as plugin before routes
+- Lifecycle hooks: `onClose` for cleanup (replaces FastAPI lifespan)
+- Top-level await works in ESM — register plugins and start server at module level
+
+#### Node.js on Windows
+- No ProactorEventLoop issue — Node.js handles subprocess I/O natively
+- `tsx watch` replaces the Python `run.py` workaround for hot reload
+- `os.homedir()` replaces `pathlib.Path.home()`
+
+---
+
+### Migration Mapping
+
+| Python (old) | TypeScript (new) |
+|---|---|
+| `FastAPI` | `Fastify 5` |
+| `Pydantic BaseSettings` | `dotenv` + typed config object |
+| `Pydantic v2 models` | TypeScript interfaces |
+| `model_dump(by_alias=True)` | Direct JSON object construction |
+| `claude-agent-sdk` (pip) | `@anthropic-ai/claude-agent-sdk` (npm) |
+| `ClaudeSDKClient` | V1 `query()` |
+| `asyncio.Task` (background) | `Promise` (fire-and-forget) |
+| `asyncio.Queue` + writer loop | Direct `socket.send()` |
+| `os.stat().st_mtime` | `fs.stat().mtimeMs` |
+| `pathlib.Path.home()` | `os.homedir()` |
+| `uvicorn --reload` / `run.py` | `tsx watch` |
 
 ---
 

@@ -99,6 +99,7 @@ export function WarRoom({
       <WarRoomHeader
         teamId={teamId}
         wsStatus={wsStatus}
+        usage={lead.usage}
         onTerminate={onTerminate}
       />
       <WarRoomLayout

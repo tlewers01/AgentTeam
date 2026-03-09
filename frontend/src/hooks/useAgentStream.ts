@@ -5,6 +5,7 @@ import type {
   TokenData,
   StatusData,
   ErrorData,
+  UsageData,
   WarRoomTask,
   AgentMessage,
   TeamMember,
@@ -30,6 +31,7 @@ const INITIAL_LEAD: LeadStreamState = {
   tokens: '',
   status: 'idle',
   error: null,
+  usage: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
 };
 
 const MEMBER_COLORS = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
@@ -118,6 +120,33 @@ export function useAgentStream(): UseAgentStreamReturn {
             color: existing?.color ?? MEMBER_COLORS[nextMembers.size % MEMBER_COLORS.length],
           });
           return { ...prev, members: nextMembers };
+        });
+        break;
+      }
+      case 'usage': {
+        const data = msg.data as UsageData;
+        setLead((prev) => {
+          const u = prev.usage;
+          // isFinal from result message carries authoritative totals
+          if (data.isFinal) {
+            return {
+              ...prev,
+              usage: {
+                inputTokens: data.inputTokens ?? u.inputTokens,
+                outputTokens: data.outputTokens ?? u.outputTokens,
+                costUsd: data.costUsd ?? u.costUsd,
+              },
+            };
+          }
+          // Streaming updates: message_start adds input, message_delta updates output
+          return {
+            ...prev,
+            usage: {
+              inputTokens: u.inputTokens + (data.inputTokens ?? 0),
+              outputTokens: data.outputTokens ?? u.outputTokens,
+              costUsd: data.costUsd ?? u.costUsd,
+            },
+          };
         });
         break;
       }

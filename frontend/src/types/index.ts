@@ -15,7 +15,8 @@ export type WsMessageType =
   | 'task_update'
   | 'team_message'
   | 'member_status'
-  | 'tool_use';
+  | 'tool_use'
+  | 'usage';
 
 /** Team status from the backend */
 export type TeamStatus = 'pending' | 'running' | 'completed' | 'error';
@@ -43,6 +44,7 @@ export interface WarRoomTask {
   status: TaskStatus;
   owner?: string;
   blockedBy?: string[];
+  description?: string;
 }
 
 /** An inter-agent message in the War Room feed */
@@ -113,6 +115,14 @@ export interface ToolUseData {
   input: Record<string, unknown>;
 }
 
+/** Usage data payload in a usage WebSocket message */
+export interface UsageData {
+  inputTokens?: number;
+  outputTokens?: number;
+  costUsd?: number;
+  isFinal?: boolean;
+}
+
 /** Union of all possible WebSocket message data payloads */
 export type WsMessageData =
   | TokenData
@@ -121,7 +131,8 @@ export type WsMessageData =
   | TaskUpdateData
   | TeamMessageData
   | MemberStatusData
-  | ToolUseData;
+  | ToolUseData
+  | UsageData;
 
 /** Server-to-client WebSocket message envelope (War Room) */
 export interface WsMessage {
@@ -130,9 +141,17 @@ export interface WsMessage {
   timestamp: string;
 }
 
+/** Cumulative token usage state */
+export interface TokenUsageState {
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}
+
 /** Per-agent accumulated stream state managed on the frontend */
 export interface LeadStreamState {
   tokens: string;
   status: AgentStatus;
   error: string | null;
+  usage: TokenUsageState;
 }

@@ -1,1 +1,0 @@
-"""AgentTeam backend application."""

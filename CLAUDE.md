@@ -5,9 +5,10 @@
 
 ## Project Overview
 
-- **Backend**: Python 3.12+ / FastAPI / claude-agent-sdk
+- **Backend**: TypeScript / Node.js / Fastify 5
 - **Frontend**: React 19+ / TypeScript 5.5+ / Vite 6+
-- **AI**: Claude Code CLI via `claude-agent-sdk` Python SDK (OAuth, no API key)
+- **AI**: Claude Code CLI via `@anthropic-ai/claude-agent-sdk` TypeScript SDK (OAuth, no API key)
+- **SDK API**: V1 `query()` with `streamInput()` for multi-turn interventions
 - **Team Orchestration**: Claude Code built-in team tools (TeamCreate, Task, SendMessage, TaskCreate, TaskUpdate)
 - **Data Sources**: Hybrid — SDK stream (real-time lead narrative) + filesystem polling (authoritative team state)
 - **Protocol**: WebSocket (lead token stream) + REST polling (task board, messages, members)
@@ -23,19 +24,21 @@ The POC proves ONE thing: **launch a lead agent that creates and orchestrates a 
 
 ## Architecture Rules
 
-### Backend (FastAPI)
+### Backend (Fastify + TypeScript)
 
-- All endpoints MUST be async (`async def`)
-- Use Pydantic v2 models for ALL request/response schemas
-- ONE lead agent per team — uses `ClaudeSDKClient` from `claude-agent-sdk`
-- Lead agent config: `permission_mode="bypassPermissions"`, `include_partial_messages=True`
+- All route handlers are async
+- TypeScript interfaces for all request/response schemas (in `src/types.ts`)
+- ONE lead agent per team — uses V1 `query()` from `@anthropic-ai/claude-agent-sdk`
+- Lead agent config: `permissionMode: "bypassPermissions"`, `includePartialMessages: true`
 - Team features require env: `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`
-- Stream parsing: `AssistantMessage` contains `TextBlock` (narrative) and `ToolUseBlock` (team events)
-- `parent_tool_use_id is None` = lead agent output; non-null = teammate/subagent output
-- Filesystem poller reads `~/.claude/teams/{name}/` and `~/.claude/tasks/{name}/` every 1-2 seconds
-- Use `pathlib.Path.home()` for all filesystem paths (Windows compatibility)
+- Stream parsing: `SDKAssistantMessage` contains `TextBlock` (narrative) and `ToolUseBlock` (team events)
+- `SDKPartialAssistantMessage` (type `"stream_event"`) for real-time text deltas
+- `parent_tool_use_id === null` = lead agent output; non-null = teammate/subagent output
+- Interventions use `query.streamInput()` to inject into the running query generator
+- Filesystem poller reads `~/.claude/teams/{name}/` and `~/.claude/tasks/{name}/` every 1.5 seconds
+- Use `os.homedir()` for cross-platform paths
 - State is in-memory + filesystem — no Redis in POC
-- Run with: `uvicorn app.main:app --reload --port 8000`
+- Run with: `npm run dev` (tsx watch, port 8000)
 
 ### WebSocket Message Contract
 
@@ -67,17 +70,13 @@ POST /api/teams/{team_id}/intervene  { "message": "user text" }
 
 ## Coding Standards
 
-### Python
-- Format with `ruff` (line length 100)
-- Type hints on all function signatures
-- Docstrings on all public functions/classes (Google style)
-- Use `pydantic.BaseSettings` for configuration
-- Tests with `pytest` + `pytest-asyncio` for async tests
-
-### TypeScript
+### TypeScript (Backend + Frontend)
 - Strict mode enabled in tsconfig
 - No `any` types — use proper generics or `unknown`
 - Named exports only (no default exports)
+- ESM modules (`"type": "module"` in package.json)
+
+### Frontend-specific
 - CSS: Tailwind CSS or CSS modules
 
 ### Git
@@ -88,61 +87,66 @@ POST /api/teams/{team_id}/intervene  { "message": "user text" }
 
 ```
 backend/
-  requirements.txt
-  app/
-    main.py                  # FastAPI entry + CORS
-    config.py                # Pydantic BaseSettings (claude-agent-sdk config)
-    models/                  # team.py (LeadAgent, TeamMember, TaskItem), message.py
-    routers/                 # teams.py (+ warroom endpoint), websocket.py
+  package.json
+  tsconfig.json
+  .env
+  src/
+    index.ts                   # Fastify entry + CORS + plugins
+    config.ts                  # Typed settings from .env
+    types.ts                   # All shared types (WS messages, models, etc.)
+    routes/
+      teams.ts                 # REST: create, get, warroom, intervene, delete
+      websocket.ts             # WS: /ws/:teamId
     services/
-      session_manager.py     # Simplified: one lead per team
-      ws_hub.py              # WebSocket hub (extended message types)
-      agent_orchestrator.py  # Single-lead stream loop + event routing
-      claude_client.py       # LeadAgentClient (claude-agent-sdk wrapper)
-      filesystem_poller.py   # NEW: polls ~/.claude/teams/ and tasks/
+      claude-client.ts         # LeadAgentClient (V1 query() wrapper)
+      orchestrator.ts          # Stream loop + event dispatch
+      session-manager.ts       # In-memory team state + poller management
+      filesystem-poller.ts     # Polls ~/.claude/teams/ and tasks/
+      ws-hub.ts                # WebSocket connection management
 
 frontend/
   package.json
-  vite.config.ts             # Proxy config for backend
+  vite.config.ts               # Proxy config for backend
   src/
     App.tsx
     components/
-      TeamDashboard.tsx      # Simplified spawn screen
-      WarRoom.tsx            # Main war room container
-      WarRoomHeader.tsx      # Team name, WS status, cost
-      WarRoomLayout.tsx      # CSS grid layout
-      LeadNarrativePanel.tsx # Wraps StreamView + InterventionInput
-      TaskBoard.tsx          # Kanban: pending | in_progress | completed
-      TaskCard.tsx           # Individual task card
-      MessageFeed.tsx        # Inter-agent messages
-      MessageItem.tsx        # Single message
-      TeamMembersBar.tsx     # Horizontal member chips
-      MemberChip.tsx         # Individual member status
-      StreamView.tsx         # REUSED: token streaming display
-      TokenRenderer.tsx      # REUSED: character-by-character renderer
-      InterventionInput.tsx  # REUSED: text input for intervention
+      TeamDashboard.tsx        # Simplified spawn screen
+      WarRoom.tsx              # Main war room container
+      WarRoomHeader.tsx        # Team name, WS status, cost
+      WarRoomLayout.tsx        # CSS grid layout
+      LeadNarrativePanel.tsx   # Wraps StreamView + InterventionInput
+      TaskBoard.tsx            # Kanban: pending | in_progress | completed
+      TaskCard.tsx             # Individual task card
+      MessageFeed.tsx          # Inter-agent messages
+      MessageItem.tsx          # Single message
+      TeamMembersBar.tsx       # Horizontal member chips
+      MemberChip.tsx           # Individual member status
+      StreamView.tsx           # REUSED: token streaming display
+      TokenRenderer.tsx        # REUSED: character-by-character renderer
+      InterventionInput.tsx    # REUSED: text input for intervention
     hooks/
-      useWebSocket.ts        # WebSocket connection management
-      useAgentStream.ts      # Per-agent stream state (lead only)
-      useWarRoomState.ts     # NEW: polls war room REST endpoint
+      useWebSocket.ts          # WebSocket connection management
+      useAgentStream.ts        # Per-agent stream state (lead only)
+      useWarRoomState.ts       # Polls war room REST endpoint
     services/
-      api.ts                 # REST API client (extended with fetchWarRoomState)
+      api.ts                   # REST API client
     types/
-      index.ts               # All TypeScript types (WarRoomTask, AgentMessage, TeamMember, etc.)
+      index.ts                 # All frontend TypeScript types
 ```
 
 ## Key Design Decisions
 
 1. **One lead agent, not N independent clients** — the lead orchestrates via Claude Code's built-in team tools
-2. **`claude-agent-sdk` over `anthropic`** — uses Claude Code CLI OAuth, no API key; team tools are built-in
-3. **Team agents, not subagents** — `TeamCreate`/`Task` creates independent peers, not child tasks via `AgentDefinition`
-4. **Hybrid data: stream + filesystem** — stream for real-time narrative, filesystem for authoritative team state
-5. **War Room over per-agent tabs** — SDK only exposes lead stream; war room shows holistic team view
-6. **Intervention through lead only** — user talks to lead, lead relays to teammates as needed
-7. **In-memory state for POC** — zero external dependencies, fast dev cycle, swap to Redis later
-8. **FastAPI over Quart** — larger ecosystem, Pydantic-native, first-class async
-9. **React over Streamlit** — Streamlit can't handle real-time multi-panel dashboard UX
-10. **Interventions via REST** (not WebSocket) — simpler to implement, WebSocket stays server->client only
+2. **`@anthropic-ai/claude-agent-sdk` TypeScript SDK** — uses Claude Code CLI OAuth, no API key; team tools are built-in
+3. **V1 `query()` over V2 `createSession()`** — V2 is alpha and missing critical options (`systemPrompt`, `includePartialMessages`, `maxBudgetUsd`, `cwd`, etc.)
+4. **Team agents, not subagents** — `TeamCreate`/`Task` creates independent peers, not child tasks via `AgentDefinition`
+5. **Hybrid data: stream + filesystem** — stream for real-time narrative, filesystem for authoritative team state
+6. **War Room over per-agent tabs** — SDK only exposes lead stream; war room shows holistic team view
+7. **Intervention through lead only** — user talks to lead, lead relays to teammates as needed
+8. **In-memory state for POC** — zero external dependencies, fast dev cycle, swap to Redis later
+9. **Fastify over Express** — native TypeScript, JSON schema validation, built-in WebSocket support
+10. **React over Streamlit** — Streamlit can't handle real-time multi-panel dashboard UX
+11. **Interventions via REST** (not WebSocket) — simpler to implement, WebSocket stays server->client only
 
 ## Environment Setup
 
@@ -150,27 +154,28 @@ frontend/
 # Prerequisites
 claude login                  # OAuth authentication (one-time)
 claude --version              # Verify Claude Code CLI installed
+node --version                # Node.js 20+ required
 
 # Backend
 cd backend
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+npm install
+npm run dev                   # tsx watch on port 8000
 
 # Frontend
 cd frontend
 npm install
-npm run dev
+npm run dev                   # Vite on port 5173
 ```
 
-Required `.env`:
+Required `.env` (in `backend/`):
 ```
 CLAUDE_MODEL=claude-sonnet-4-5-20250929
 CLAUDE_PERMISSION_MODE=bypassPermissions
 CLAUDE_MAX_BUDGET_USD=5.00
 CLAUDE_MAX_TURNS=100
 MAX_AGENTS_PER_TEAM=4
+CORS_ORIGINS=http://localhost:5173
+PORT=8000
 ```
 
 No `ANTHROPIC_API_KEY` needed — uses `claude login` OAuth.
@@ -179,3 +184,4 @@ No `ANTHROPIC_API_KEY` needed — uses `claude login` OAuth.
 
 - `Implementation Plan.md` — Full technical plan with War Room architecture and implementation phases
 - `ux-wireframe/index.html` — Interactive UI wireframe prototype (original, pre-war-room)
+- `dev-notes.md` — Living document with session notes, bugs, and discoveries

@@ -1,8 +1,10 @@
 import type { WebSocketStatus } from '../hooks/useWebSocket';
+import type { TokenUsageState } from '../types';
 
 interface WarRoomHeaderProps {
   teamId: string;
   wsStatus: WebSocketStatus;
+  usage: TokenUsageState;
   onTerminate: () => void;
 }
 
@@ -35,9 +37,22 @@ function wsStatusConfig(status: WebSocketStatus): { color: string; label: string
   }
 }
 
-/** Military-style command bar with team identifier, uplink status, and emergency terminate */
-export function WarRoomHeader({ teamId, wsStatus, onTerminate }: WarRoomHeaderProps) {
+function formatTokenCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function formatCost(usd: number): string {
+  if (usd === 0) return '$0.00';
+  if (usd < 0.01) return `$${usd.toFixed(4)}`;
+  return `$${usd.toFixed(2)}`;
+}
+
+/** Military-style command bar with team identifier, uplink status, token usage, and emergency terminate */
+export function WarRoomHeader({ teamId, wsStatus, usage, onTerminate }: WarRoomHeaderProps) {
   const cfg = wsStatusConfig(wsStatus);
+  const hasUsage = usage.inputTokens > 0 || usage.outputTokens > 0;
 
   return (
     <div
@@ -85,8 +100,37 @@ export function WarRoomHeader({ teamId, wsStatus, onTerminate }: WarRoomHeaderPr
         </span>
       </div>
 
-      {/* Right: Status + controls */}
+      {/* Right: Usage stats + Status + controls */}
       <div className="flex items-center gap-5">
+        {/* Token usage stats */}
+        {hasUsage && (
+          <div
+            className="flex items-center gap-4 wr-mono text-[0.6rem]"
+            style={{ color: 'var(--wr-text-secondary)' }}
+          >
+            <div className="flex items-center gap-1.5">
+              <span style={{ color: 'var(--wr-cyan)' }}>IN</span>
+              <span style={{ color: 'var(--wr-text-dim)' }}>
+                {formatTokenCount(usage.inputTokens)}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span style={{ color: 'var(--wr-amber)' }}>OUT</span>
+              <span style={{ color: 'var(--wr-text-dim)' }}>
+                {formatTokenCount(usage.outputTokens)}
+              </span>
+            </div>
+            {usage.costUsd > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span style={{ color: 'var(--wr-phosphor)' }}>COST</span>
+                <span style={{ color: 'var(--wr-text-dim)' }}>
+                  {formatCost(usage.costUsd)}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Uplink status */}
         <div className="flex items-center gap-2 wr-mono text-[0.65rem]">
           <span
